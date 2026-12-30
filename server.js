@@ -67,7 +67,7 @@ async function verifyLeadership(username) {
   if (!membership) return { ok: false, message: "This Roblox account is not a member of the JAGC main group." };
 
   const roles = (groupInfo.roles || []).slice().sort((a, b) => Number(b.rank) - Number(a.rank));
-  const topThreeRanks = roles.slice(0, 3).map(role => Number(role.rank));
+  const topFiveRanks = roles.slice(0, 5).map(role => Number(role.rank));
   const rank = Number(membership.role && membership.role.rank);
   return {
     ok: true,
@@ -75,7 +75,7 @@ async function verifyLeadership(username) {
     displayName: user.displayName,
     rankName: membership.role && membership.role.name || "Unknown rank",
     rank,
-    isAdmin: topThreeRanks.includes(rank)
+    isAdmin: topFiveRanks.includes(rank)
   };
 }
 
@@ -109,7 +109,7 @@ app.put("/api/admin-data", async (req, res) => {
     }
     const verification = await verifyLeadership(username);
     if (!verification.ok || !verification.isAdmin) {
-      return res.status(403).json({ message: "Administrator access denied. Only the top three JAGC main-group ranks can edit this website." });
+      return res.status(403).json({ message: "Administrator access denied. Only the top five JAGC main-group ranks can edit this website." });
     }
     const data = req.body.data;
     if (!data || !Array.isArray(data.units) || !Array.isArray(data.ranks) || !Array.isArray(data.personnel)) {

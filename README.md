@@ -5,7 +5,7 @@ Node.js website for the United States Army JAGC Roblox roleplay community.
 ## Included
 - Public Home, Mission, Units, Ranks, and Personnel sections.
 - Server-side lookup of Roblox usernames and current membership/rank in main group `34475042`.
-- Editing access limited to the three highest role ranks currently configured in that Roblox group.
+- Editing access limited to the five highest role ranks currently configured in that Roblox group.
 - Public website content saved to `data.json`.
 - Health endpoint at `/api/health`.
 
