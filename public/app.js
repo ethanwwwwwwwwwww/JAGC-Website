@@ -44,6 +44,21 @@ function captureSiteSettings(){
 async function verifyAdmin(){const username=$("adminUsername").value.trim(),code=$("adminCode").value.trim();$("adminStatus").textContent="Checking username, code and rank…";adminUser=null;adminSession=null;try{const r=await fetch("/api/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,code})});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.message||"Verification failed.");adminUser=d.username;adminSession=d.sessionToken;renderAll();adminVisibility();$("adminStatus").textContent=`Verified: ${d.username} — ${d.rankName}. You can now save database changes.`;status("Administrator verified.")}catch(e){adminUser=null;adminSession=null;renderAll();adminVisibility();$("adminStatus").textContent=e.message}}
 async function saveNow(){if(!adminUser){status("Verify an authorized administrator in Admin Access before saving.");return}captureSiteSettings();status("Saving website text, colors and database…");try{const r=await fetch("/api/admin-data",{method:"PUT",headers:{"Content-Type":"application/json","x-jagc-session":adminSession},body:JSON.stringify({data:db})});const d=await r.json();if(!r.ok){if(r.status===401||r.status===403){adminUser=null;adminSession=null;renderAll();adminVisibility()}throw Error(d.message||"Save failed.")}status("Saved to the shared website database.")}catch(e){status(e.message)}}
 function addRank(k){if(!isAdmin())return;const p=k==="hicom"?"HICOM":k==="legal"?"LEG":"INV";db[k].push([p+"-"+String(db[k].length+1).padStart(2,"0"),"New Rank","TBD",k==="hicom"?"JAGC-wide command":k==="legal"?"Legal Branch":"Investigative Branch","Add responsibilities here."]);renderAll();changed()}
+
+async function syncRosterNow(){
+ if(!isAdmin()){status("Only verified administrators can refresh the roster.");return}
+ const label=$("rosterSyncStatus");if(label)label.textContent="Refreshing roster from Roblox…";
+ try{
+  const r=await fetch("/api/admin-roster-sync",{method:"POST",headers:{"x-jagc-session":adminSession}});
+  const d=await r.json();if(!r.ok||!d.ok)throw Error(d.message||"Roster refresh failed.");
+  await loadDB();
+  if(label)label.textContent=`Last roster refresh: ${new Date(d.lastSync).toLocaleString()} · ${d.count} JAGC members found.`;
+  status("Personnel roster refreshed from Roblox.");
+ }catch(e){if(label)label.textContent=e.message;status(e.message)}
+}
+async function loadRosterSyncStatus(){
+ try{const r=await fetch("/api/roster-sync-status");const d=await r.json();if($("rosterSyncStatus"))$("rosterSyncStatus").textContent=d.lastSync?`Last automatic refresh: ${new Date(d.lastSync).toLocaleString()} · repeats every 24 hours.`:"Automatic Roblox roster refresh: scheduled once every 24 hours."}catch{}
+}
 function addPersonnel(){if(!isAdmin())return;db.personnel.push(["","","","","","","Active","",""]);renderPersonnel();changed()}
 function addCase(){if(!isAdmin())return;db.cases.push(["","Ban Appeal / Investigation / Indictment Review","","","","","Open","",""]);renderCases();changed()}
 function exportBackup(){if(!isAdmin())return;const blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="JAGC_Database_Backup.json";a.click();URL.revokeObjectURL(a.href)}
@@ -53,6 +68,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(b.id==="verifyAdmin")verifyAdmin();
  if(b.id==="saveChanges")saveNow();
  if(b.id==="addPersonnel")addPersonnel();
+ if(b.id==="syncRoster"&&isAdmin())syncRosterNow();
  if(b.id==="addCase")addCase();
  if(b.dataset.addRank&&isAdmin())addRank(b.dataset.addRank);
  if(b.dataset.deleteRank&&isAdmin()){const k=b.dataset.deleteRank,i=+b.dataset.row;if(confirm("Delete this rank?")){db[k].splice(i,1);renderAll();changed()}}
@@ -61,7 +77,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
 });
 document.addEventListener("input",e=>{const t=e.target;if(isAdmin()&&t.dataset.rankKey){db[t.dataset.rankKey][+t.dataset.row][+t.dataset.col]=t.value;changed()}if(isAdmin()&&t.dataset.genericKey){db[t.dataset.genericKey][+t.dataset.row][+t.dataset.col]=t.value;changed()}if(t.id==="personSearch")renderPersonnel();if(t.id==="caseSearch")renderCases();if(isAdmin()&&["colorNavy","colorNavy2","colorGold","colorPaper","colorInk"].includes(t.id)){const keys={colorNavy:"navy",colorNavy2:"navy2",colorGold:"gold",colorPaper:"paper",colorInk:"ink"};document.documentElement.style.setProperty("--"+keys[t.id],t.value);captureSiteSettings();changed()}});
 document.addEventListener("change",e=>{if(e.target.id==="backupFile"&&isAdmin())importBackup(e)});
-document.addEventListener("DOMContentLoaded",()=>{loadDB()});
+document.addEventListener("DOMContentLoaded",()=>{loadDB();loadRosterSyncStatus()});
 
 document.addEventListener("click",e=>{if(e.target.id==="printDatabase"&&isAdmin())window.print()});
 
