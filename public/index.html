@@ -33,7 +33,7 @@ th,td{padding:11px;border-bottom:1px solid var(--line);text-align:left;vertical-
 tr:last-child td{border-bottom:0}td input,td textarea{min-width:90px}td .duty{min-width:270px}.actions{white-space:nowrap}.actions button{padding:6px 9px}
 .notice{background:#f3f5f8;border-left:4px solid var(--gold);padding:14px 17px;margin:18px 0}
 .linkgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}.linkcard{border:1px solid var(--line);padding:18px;background:#fafbfc}.linkcard h3{margin:0 0 6px}
-.footer{background:var(--navy);color:#d3dce7;padding:27px 20px;font-size:13px}.footer-inner{max-width:1120px;margin:auto}.footer strong{color:#fff}.site-disclaimer{font-size:12px;color:#aebdce;margin-top:12px}
+.admin-only[hidden]{display:none!important}.footer{background:var(--navy);color:#d3dce7;padding:27px 20px;font-size:13px}.footer-inner{max-width:1120px;margin:auto}.footer strong{color:#fff}.site-disclaimer{font-size:12px;color:#aebdce;margin-top:12px}
 @media(max-width:700px){.cards,.linkgrid{grid-template-columns:1fr}.brandrow{padding:18px}.seal{width:54px;height:54px}nav button{padding:13px 10px;font-size:10px}.hero{padding:48px 20px}main{margin-top:20px}}
 @media print{.navwrap,.toolbar,button,.actions,.footer{display:none!important}.panel{display:block!important;break-inside:avoid}body{background:white}}
 </style>
@@ -42,7 +42,7 @@ tr:last-child td{border-bottom:0}td input,td textarea{min-width:90px}td .duty{mi
 <body>
 <div class="topline"></div>
 <header class="sitehead"><div class="brandrow">
- <div class="seal">JAGC</div><div class="brand"><h1>Judge Advocate General's Corps</h1><p>Made by RCLrealistic — <strong>Judge Advocate General</strong></p></div>
+ <div class="seal">JAGC</div><div class="brand"><h1>Judge Advocate General's Corps</h1><p>Made by RCLrealistic — <b>Judge Advocate General</b></p></div>
 </div></header>
 <div class="navwrap"><nav>
  <button class="active" data-tab="overview">Home</button><button data-tab="information">Information</button>
@@ -50,7 +50,7 @@ tr:last-child td{border-bottom:0}td input,td textarea{min-width:90px}td .duty{mi
  <button data-tab="investigative">Investigations</button><button data-tab="legal">Legal Branch</button>
  <button data-tab="personnel">Personnel</button><button data-tab="cases">Case Registry</button><button data-tab="recruitment">Recruitment</button><button data-tab="admin">Admin Access</button>
 </nav></div>
-<section class="hero"><div class="hero-inner"><div class="eyebrow">United States Army · Legal Administration</div>
+<section class="hero"><div class="hero-inner"><div class="eyebrow">Judge Advocate General's Corps</div>
  <h2>Justice, accountability, and integrity.</h2>
  <p>The Judge Advocate General's Corps supports fair and consistent administration across the United States of America roleplay community through investigations, ban appeals, and legal review.</p>
 </div></section>
@@ -76,25 +76,30 @@ tr:last-child td{border-bottom:0}td input,td textarea{min-width:90px}td .duty{mi
  <div class="linkcard"><h3>Investigative Branch</h3><p>Conducts investigations and prepares factual case reports.</p></div>
  <div class="linkcard"><h3>Legal Branch</h3><p>Handles ban appeals, legal reviews, and indictment preparation.</p></div>
  <div class="linkcard"><h3>Branch coordination</h3><p>Investigators document findings; legal personnel review cases and recommend outcomes.</p></div></div></section>
-<section class="panel" id="hicom"><h2>High Command</h2><p class="muted">Edit rank titles, grades and responsibilities directly in the table.</p><div id="hicomTable"></div></section>
+<section class="panel" id="hicom"><h2>High Command</h2><p class="muted">Public visitors can view this table. Verified administrators can edit rank titles, grades and responsibilities.</p><div id="hicomTable"></div></section>
 <section class="panel" id="investigative"><h2>Investigative Branch</h2><p class="muted">Investigations, information gathering, evidence review and case reports.</p><div id="investigativeTable"></div></section>
 <section class="panel" id="legal"><h2>Legal Branch</h2><p class="muted">Ban appeals, rights and punishment reviews, legal matters and indictment preparation.</p><div id="legalTable"></div></section>
-<section class="panel" id="personnel"><h2>Personnel Roster</h2><div class="toolbar"><button class="primary" id="addPersonnel">+ Add member</button><input class="search" id="personSearch" placeholder="Search personnel..."></div><div id="personnelTable"></div></section>
-<section class="panel" id="cases"><h2>Case Registry</h2><div class="toolbar"><button class="primary" id="addCase">+ Add case</button><input class="search" id="caseSearch" placeholder="Search cases..."></div><div id="casesTable"></div></section>
+<section class="panel" id="personnel"><h2>Personnel Roster</h2><div class="toolbar"><button class="primary admin-only" id="addPersonnel" hidden>+ Add member</button><input class="search" id="personSearch" placeholder="Search personnel..."></div><div id="personnelTable"></div></section>
+<section class="panel" id="cases"><h2>Case Registry</h2><div class="toolbar"><button class="primary admin-only" id="addCase" hidden>+ Add case</button><input class="search" id="caseSearch" placeholder="Search cases..."></div><div id="casesTable"></div></section>
 <section class="panel" id="recruitment"><h2>Recruitment</h2><p>Interested members may apply to join the Judge Advocate General's Corps when recruitment is open.</p>
  <h3>What we look for</h3><ul><li>Professional conduct and good judgment.</li><li>Clear written communication.</li><li>Fairness, maturity, and integrity.</li><li>Ability to follow procedures and keep case information organized.</li></ul>
  <div class="notice">Recruitment status: <b>Contact JAGC High Command for current availability and application instructions.</b></div></section>
-<section class="panel" id="admin"><h2>Administrator Access</h2><p>Verify your Roblox username. The server checks membership and rank in the JAGC main group. The five highest group ranks can save changes.</p><div class="toolbar"><input id="adminUsername" type="text" placeholder="Roblox username"><button class="primary" id="verifyAdmin">Verify with Roblox</button></div><div class="notice" id="adminStatus">Not verified.</div><p class="muted">Username lookup checks public Roblox group data; it does not prove account ownership.</p></section><div class="toolbar">
- <button class="primary" id="saveChanges">Save changes</button>
+<section class="panel" id="admin"><h2>Administrator Access</h2><p>Enter your Roblox username and your assigned reusable JAGC code. Access remains available while you are in the group and hold one of its five highest ranks.</p><div class="toolbar"><input id="adminUsername" type="text" placeholder="Roblox username"><input id="adminCode" type="password" placeholder="Assigned JAGC code" autocomplete="current-password"><button class="primary" id="verifyAdmin">Verify with Roblox</button></div><div class="notice" id="adminStatus">Not verified.</div><p class="muted">Your code is reusable and tied to your username. It stops working if you leave the group or fall below the top five ranks.</p>
+ <section id="siteEditor" class="admin-only" hidden><h3>Full Website Editor</h3>
+ <p>Edit the wording on the website directly, including headings, descriptions, buttons, and channel/tab names. Use the color controls to change the website theme. Click Save changes to publish.</p>
+ <div class="toolbar"><label>Top/header color <input type="color" id="colorNavy" value="#101d32"></label><label>Secondary color <input type="color" id="colorNavy2" value="#1c3452"></label><label>Accent color <input type="color" id="colorGold" value="#c6a45b"></label><label>Page background <input type="color" id="colorPaper" value="#f5f6f8"></label><label>Text color <input type="color" id="colorInk" value="#202b38"></label></div>
+ <div class="notice">When verified, click any website wording outside the tables and Admin Access area to edit it. Navigation tabs can be renamed too. Do not change the tab buttons' underlying page links.</div>
+ </section></section><div class="toolbar">
+ <span id="adminTools" class="admin-only" hidden><button class="primary" id="saveChanges">Save changes</button>
  <button id="exportBackup">Download backup</button>
  <label class="filebtn">Import backup <input type="file" accept=".json" hidden id="backupFile"></label>
- <button id="printDatabase">Print database</button>
- <span id="saveStatus" class="muted">Changes save in this browser automatically.</span>
+ <button id="printDatabase">Print database</button></span>
+ <span id="saveStatus" class="muted">Public viewing mode. Administrator tools are hidden.</span>
 </div>
 <div class="footer"><div class="footer-inner"><strong>Judge Advocate General's Corps</strong>
- <div>Made by RCLrealistic — <strong>Judge Advocate General</strong></div>
+ <div>Made by RCLrealistic — Judge Advocate General</div>
  <p class="site-disclaimer">This website represents a fictional organization within a Roblox roleplay community. It is not affiliated with, endorsed by, or connected to the real United States Army, the U.S. Government, or any real legal authority.</p>
- <p class="site-disclaimer">Database edits are saved in this browser only. Export a backup regularly. A public shared database requires online hosting and a connected shared data service.</p></div></div>
+ <p class="site-disclaimer">Public visitors have view-only access. Website editing and database tools are available only to verified JAGC administrators.</p></div></div>
 </main>
 <script src="/app.js" defer></script>
 </body></html>
