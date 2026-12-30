@@ -1,16 +1,9 @@
 # JAGC Main Website
 
-Public visitors can view the site only. All database editing fields, add/delete controls, Save changes, backup import/export, and print controls stay hidden until an administrator successfully verifies. Verified administrators can edit every database section: High Command ranks, Investigative Branch ranks, Legal Branch ranks, personnel, and cases. The server also rejects write requests without a valid admin session and rechecks Roblox group membership and top-five rank on every save.
+Upload the contents of this ZIP to the root of your GitHub repository. Render settings: Runtime Node, Build `npm install`, Start `npm start`, Root Directory blank.
 
-Render: Node runtime, build `npm install`, start `npm start`, root directory blank.
+Includes the supplied reference design and sections: Home, Information, Organization, High Command, Investigations, Legal Branch, Personnel, Case Registry, Recruitment, and Admin Access. The rank tables, personnel roster and case registry can be edited. Admin saves are checked server-side against the five highest numeric ranks in Roblox group 34475042. The database is served centrally so public visitors see the same saved data.
 
-## Reusable administrator codes
-In Render > Environment, create `JAGC_ADMIN_CODES` with a JSON object mapping each authorized Roblox username to a unique random private code of at least 24 characters. Example format (replace the placeholder):
+Important: username entry alone does not prove account ownership. For strong identity assurance, implement Roblox OAuth. This is a fictional Roblox roleplay community website, not an official government site.
 
-```json
-{"RCLrealistic":"REPLACE_WITH_A_PRIVATE_RANDOM_CODE_32_CHARS_OR_MORE"}
-```
-
-Codes are reusable, tied to usernames, and are not consumed after use. Every login checks the code and current JAGC membership/top-five rank. Every save rechecks the current group status; leaving the group or dropping below the top five revokes access. Login sessions expire after five minutes and can be renewed with the same code. Keep codes only in Render Environment settings, never in GitHub or browser files. A code posted in chat should be replaced with a fresh private code.
-
-Username plus code is not Roblox OAuth and does not independently prove account ownership. For persistent website data across Render restarts, attach a persistent disk and set `DATA_FILE` to a path on it (for example `/var/data/data.json`).
+For persistent edits on Render, attach a persistent disk and set DATA_FILE to a file path on that disk, e.g. `/var/data/data.json`.
