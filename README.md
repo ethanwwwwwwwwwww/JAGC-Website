@@ -34,3 +34,7 @@ Open `http://localhost:3000`.
 This version checks the Roblox username entered against public Roblox account and group data on the server. It does **not** prove the person entering the name controls that Roblox account. For secure identity verification, add Roblox OAuth / an approved account-authentication flow before relying on this as a real access-control system. Never ask users for Roblox passwords, cookies, or authentication codes.
 
 This is an independently operated Roblox roleplay community website, not an official U.S. Army or U.S. government website.
+
+
+## Click / navigation fix
+Navigation and form buttons now use a separate `public/app.js` file with explicit event listeners rather than inline click handlers. Ensure `public/app.js` is committed to GitHub along with `public/index.html`. After Render finishes deploying, hard-refresh with Ctrl+Shift+R.
