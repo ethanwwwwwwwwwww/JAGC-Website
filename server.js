@@ -54,12 +54,14 @@ async function syncPersonnelRoster() {
   rosterSyncRunning = true;
   try {
     const members = await getGroupMembers(JAGC_GROUP_ID);
+    if (!members.length) throw new Error("Roblox returned no group members; roster was not replaced.");
     const now = new Date().toISOString().slice(0,10);
     const existing = load();
     const byUsername = new Map(existing.personnel.map((row, i) => [String(row[1] || "").toLowerCase(), i]));
     const rows = await mapLimit(members, 5, async member => {
-      const username = member.username || member.name || "";
+      const username = member.user?.username || member.username || member.name || "";
       const userId = member.user?.userId || member.userId || member.id;
+      if (!username || !userId) throw new Error("Roblox returned a group member without a username or user ID; roster was not replaced.");
       const rankName = member.role?.name || "Member";
       const grade = await getArmyGrade(userId);
       const oldIndex = byUsername.get(username.toLowerCase());
