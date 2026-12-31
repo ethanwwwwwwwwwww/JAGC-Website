@@ -2,7 +2,7 @@ const express=require("express"),path=require("path"),fs=require("fs"),crypto=re
 const app=express(),PORT=process.env.PORT||3000,GROUP_ID="34475042",DATA_FILE=process.env.DATA_FILE||path.join(__dirname,"data.json");
 const sessions=new Map(),attempts=new Map(),SESSION_TTL=5*60*1000;
 app.disable("x-powered-by");app.use(express.json({limit:"2mb"}));app.use(express.static(path.join(__dirname,"public")));
-function load(){try{const d=JSON.parse(fs.readFileSync(DATA_FILE,"utf8"));if(["hicom","investigative","legal","personnel","cases"].every(k=>Array.isArray(d[k])))return d}catch(e){console.error(e.message)}return {hicom:[],investigative:[],legal:[],personnel:[],cases:[]}}
+function load(){try{const d=JSON.parse(fs.readFileSync(DATA_FILE,"utf8"));if(["hicom","investigative","legal","personnel","cases"].every(k=>Array.isArray(d[k])))d.blacklist=Array.isArray(d.blacklist)?d.blacklist:[];return d}catch(e){console.error(e.message)}return {hicom:[],investigative:[],legal:[],personnel:[],cases:[],blacklist:[]}}
 function save(d){fs.mkdirSync(path.dirname(DATA_FILE),{recursive:true});const t=DATA_FILE+".tmp";fs.writeFileSync(t,JSON.stringify(d,null,2));fs.renameSync(t,DATA_FILE)}
 function codes(){try{const x=JSON.parse(process.env.JAGC_ADMIN_CODES||"{}");return Object.fromEntries(Object.entries(x).map(([u,c])=>[u.toLowerCase(),String(c)]))}catch{return {}}}
 function equal(a,b){const x=Buffer.from(String(a)),y=Buffer.from(String(b));return x.length===y.length&&crypto.timingSafeEqual(x,y)}
@@ -95,7 +95,7 @@ async function syncPersonnelRoster() {
 function sessionFor(req){const token=String(req.get("x-jagc-session")||""),s=sessions.get(token);if(!s||s.expires<Date.now()){sessions.delete(token);return null}return s}
 app.get("/api/public-data",(_,r)=>r.json(load()));
 app.post("/api/verify",async(q,r)=>{const username=String(q.body?.username||"").trim(),code=String(q.body?.code||"");if(limited(q.ip))return r.status(429).json({ok:false,message:"Too many attempts. Wait 10 minutes."});if(!/^[A-Za-z0-9_]{3,20}$/.test(username)||code.length<24||code.length>200)return r.status(400).json({ok:false,message:"Enter your Roblox username and assigned code."});const expected=codes()[username.toLowerCase()];if(!expected||!equal(code,expected))return r.status(403).json({ok:false,message:"Username or assigned code is incorrect."});try{const v=await verify(username);if(!v.ok||!v.isAdmin)return r.status(403).json({ok:false,message:v.message||"This account is no longer in the top five JAGC ranks."});const token=crypto.randomBytes(32).toString("base64url");sessions.set(token,{username:v.username,expires:Date.now()+SESSION_TTL});r.json({ok:true,isAdmin:true,username:v.username,rankName:v.rankName,sessionToken:token})}catch(e){console.error(e);r.status(502).json({ok:false,message:"Could not check Roblox right now."})}});
-app.put("/api/admin-data",async(q,r)=>{const s=sessionFor(q);if(!s)return r.status(401).json({message:"Session expired. Verify again with your reusable code."});try{const v=await verify(s.username);if(!v.ok||!v.isAdmin){for(const [k,x] of sessions)if(x.username.toLowerCase()===s.username.toLowerCase())sessions.delete(k);return r.status(403).json({message:"Access revoked: this account left the group or is no longer in the top five ranks."})}const d=q.body?.data;if(!d||!["hicom","investigative","legal","personnel","cases"].every(k=>Array.isArray(d[k])))return r.status(400).json({message:"Invalid database."});save(d);r.json({ok:true})}catch(e){console.error(e);r.status(502).json({message:"Could not recheck Roblox rank. Try again."})}});
+app.put("/api/admin-data",async(q,r)=>{const s=sessionFor(q);if(!s)return r.status(401).json({message:"Session expired. Verify again with your reusable code."});try{const v=await verify(s.username);if(!v.ok||!v.isAdmin){for(const [k,x] of sessions)if(x.username.toLowerCase()===s.username.toLowerCase())sessions.delete(k);return r.status(403).json({message:"Access revoked: this account left the group or is no longer in the top five ranks."})}const d=q.body?.data;if(!d||!["hicom","investigative","legal","personnel","cases"].every(k=>Array.isArray(d[k])))return r.status(400).json({message:"Invalid database."});d.blacklist=Array.isArray(d.blacklist)?d.blacklist:[];save(d);r.json({ok:true})}catch(e){console.error(e);r.status(502).json({message:"Could not recheck Roblox rank. Try again."})}});
 
 app.post("/api/admin-roster-sync", async (req,res) => {
   const s=sessionFor(req);
@@ -108,6 +108,83 @@ app.post("/api/admin-roster-sync", async (req,res) => {
   } catch(e) { return res.status(502).json({ok:false,message:"Could not verify administrator or refresh roster."}); }
 });
 app.get("/api/roster-sync-status",(_,res)=>res.json({running:rosterSyncRunning,lastSync:lastRosterSync,intervalHours:24}));
+
+function parseRobloxInput(value){
+  const raw=String(value||"").trim();
+  if(!raw) throw new Error("Enter a Roblox profile link, username, or user ID.");
+  const idMatch=raw.match(/(?:users\/)?(\d{3,})(?:\/|$)/i);
+  if(/^\d+$/.test(raw)) return {id:raw};
+  if(idMatch && /roblox\.com/i.test(raw)) return {id:idMatch[1]};
+  const name=raw.replace(/^@/,"");
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(name)) throw new Error("That does not look like a valid Roblox username or profile link.");
+  return {username:name};
+}
+async function resolveRobloxUser(input){
+  const parsed=parseRobloxInput(input);
+  if(parsed.id){
+    const u=await getJson(`https://users.roblox.com/v1/users/${parsed.id}`);
+    return {id:String(u.id),name:u.name,displayName:u.displayName,created:u.created,description:u.description||"",isBanned:!!u.isBanned};
+  }
+  const result=await getJson("https://users.roblox.com/v1/usernames/users",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({usernames:[parsed.username],excludeBannedUsers:false})});
+  const found=result.data?.[0]; if(!found) throw new Error("Roblox username not found.");
+  const u=await getJson(`https://users.roblox.com/v1/users/${found.id}`);
+  return {id:String(u.id),name:u.name,displayName:u.displayName,created:u.created,description:u.description||"",isBanned:!!u.isBanned};
+}
+async function optionalJson(url){try{return await getJson(url)}catch(e){return null}}
+app.get("/api/bgc",async(req,res)=>{
+  try{
+    const user=await resolveRobloxUser(req.query.profile);
+    const [groups,friends,badges]=await Promise.all([
+      optionalJson(`https://groups.roblox.com/v2/users/${user.id}/groups/roles`),
+      optionalJson(`https://friends.roblox.com/v1/users/${user.id}/friends?limit=25&sortOrder=Asc`),
+      optionalJson(`https://badges.roblox.com/v1/users/${user.id}/badges?limit=25&sortOrder=Desc`)
+    ]);
+    const db=load(); const matches=(db.blacklist||[]).filter(x=>String(x.userId)===user.id);
+    res.json({ok:true,user,groups:(groups?.data||[]).map(x=>({groupName:x.group?.name||"Unknown group",groupId:x.group?.id,rankName:x.role?.name||"Unknown",rank:x.role?.rank??null})),friends:(friends?.data||[]).map(x=>({name:x.name,displayName:x.displayName,id:x.id})),badges:(badges?.data||[]).map(x=>({name:x.name,description:x.description,awarded:x.awardedDate})),availability:{groups:!!groups,friends:!!friends,badges:!!badges},blacklist:matches});
+  }catch(e){res.status(400).json({ok:false,message:e.message||"Background check failed."})}
+});
+function requireAdmin(req,res,next){
+ const s=sessionFor(req); if(!s)return res.status(401).json({ok:false,message:"Verify as a JAGC administrator first."});
+ verify(s.username).then(v=>{if(!v.ok||!v.isAdmin)return res.status(403).json({ok:false,message:"Administrator access is no longer valid."});req.jagcAdmin=s.username;next()}).catch(()=>res.status(502).json({ok:false,message:"Could not verify administrator with Roblox."}));
+}
+app.post("/api/blacklist",requireAdmin,(req,res)=>{
+ const userId=String(req.body?.userId||"").trim(),username=String(req.body?.username||"").trim(),reason=String(req.body?.reason||"").trim(),division=String(req.body?.division||"JAGC").trim();
+ if(!/^\d{3,}$/.test(userId)||!reason)return res.status(400).json({ok:false,message:"A numeric Roblox user ID and reason are required."});
+ const d=load();d.blacklist=d.blacklist||[];
+ if(d.blacklist.some(x=>String(x.userId)===userId))return res.status(409).json({ok:false,message:"That Roblox ID is already listed."});
+ d.blacklist.push({userId,username,reason,division,addedBy:req.jagcAdmin,addedAt:new Date().toISOString(),source:"JAGC website"});
+ save(d);res.json({ok:true,blacklist:d.blacklist});
+});
+app.delete("/api/blacklist/:userId",requireAdmin,(req,res)=>{
+ const d=load();d.blacklist=(d.blacklist||[]).filter(x=>String(x.userId)!==String(req.params.userId));save(d);res.json({ok:true,blacklist:d.blacklist});
+});
+app.post("/api/blacklist/sync-discord",requireAdmin,async(req,res)=>{
+ const token=process.env.DISCORD_BOT_TOKEN,channel=process.env.JAGC_BLACKLIST_CHANNEL_ID||"1425604176762638407";
+ const admins=(process.env.JAGC_DISCORD_ADMIN_IDS||"").split(",").map(x=>x.trim()).filter(Boolean);
+ if(!token)return res.status(503).json({ok:false,message:"Set DISCORD_BOT_TOKEN in your hosting environment before syncing."});
+ if(!admins.length)return res.status(503).json({ok:false,message:"Set JAGC_DISCORD_ADMIN_IDS to the Discord user IDs allowed to create blacklist records."});
+ try{
+  let messages=[],before="";
+  for(let page=0;page<5;page++){
+   const url=`https://discord.com/api/v10/channels/${channel}/messages?limit=100${before?"&before="+before:""}`;
+   const r=await fetch(url,{headers:{Authorization:"Bot "+token}});
+   if(!r.ok)throw new Error("Discord returned HTTP "+r.status+". Check bot access and channel permissions.");
+   const batch=await r.json();if(!batch.length)break;messages=messages.concat(batch);before=batch[batch.length-1].id;if(batch.length<100)break;
+  }
+  const records=[];
+  for(const m of messages){
+   if(!admins.includes(String(m.author?.id)))continue;
+   const text=[m.content,...(m.embeds||[]).flatMap(e=>[e.title,e.description,...(e.fields||[]).flatMap(f=>[f.name,f.value])])].filter(Boolean).join("\n");
+   const id=text.match(/(?:roblox\s*)?(?:user\s*)?id\s*[:#]\s*(\d{3,})/i);
+   const reason=text.match(/reason\s*[:#]\s*([^\n]+)/i);
+   const username=text.match(/username\s*[:#]\s*([A-Za-z0-9_]{3,20})/i);
+   const division=text.match(/(?:division|list)\s*[:#]\s*([^\n]+)/i);
+   if(id&&reason)records.push({userId:id[1],username:username?.[1]||"",reason:reason[1].trim(),division:division?.[1]?.trim()||"Discord blacklist",addedBy:m.author.username||m.author.id,addedAt:m.timestamp,source:"Discord",sourceMessageId:m.id});
+  }
+  const d=load();d.blacklist=records;save(d);res.json({ok:true,count:records.length,blacklist:records});
+ }catch(e){res.status(502).json({ok:false,message:e.message||"Discord sync failed."})}
+});
+
 app.get("/api/health",(_,r)=>r.json({ok:true}));app.get("*",(_,r)=>r.sendFile(path.join(__dirname,"public","index.html")));app.listen(PORT,()=>{
   console.log("JAGC website on "+PORT);
   const scheduleNext = () => {
@@ -117,7 +194,3 @@ app.get("/api/health",(_,r)=>r.json({ok:true}));app.get("*",(_,r)=>r.sendFile(pa
   };
   scheduleNext();
 });
-
-// Optional Discord BGC/blacklist bot. The website remains available if no bot token is configured.
-try { require("./discord-bot").startBot().catch(e => console.error("Discord bot startup failed:", e.message)); }
-catch (e) { console.error("Discord bot could not be started:", e.message); }
