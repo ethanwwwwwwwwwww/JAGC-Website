@@ -80,10 +80,17 @@ function renderBgcResult(d){
  out+=(d.groups||[]).map(g=>`<tr><td>${esc(g.groupName)}</td><td>${esc(g.groupId)}</td><td>${esc(g.rankName)}</td><td>${esc(g.rank??"N/A")}</td></tr>`).join("")||'<tr><td colspan="4">No public group memberships found.</td></tr>';
  out+='</tbody></table></div><h3>Friends ('+(d.friends||[]).length+' shown, up to 25)</h3>';
  if(d.availability?.friends) out+='<p>'+((d.friends||[]).map(f=>esc(f.displayName)+" (@"+esc(f.name)+")").join(", ")||"Roblox returned an empty public friends list.")+'</p>';
- else out+='<p>Roblox friends data could not be retrieved. '+esc(d.apiErrors?.friends||"The Roblox API did not return data.")+'</p>';
+ else {
+   const friendError=d.apiErrors?.friends||"The Roblox API did not return data.";
+   if(d.apiStatus?.friends===403) out+='<p>Roblox restricted access to the friends list (HTTP 403). '+(d.friendsCount!==null&&d.friendsCount!==undefined?`Roblox still reported a total of ${esc(d.friendsCount)} friends, but did not provide the names.`:"A friend total was not available either.")+' This is an access restriction, not proof that the account has no friends.</p>';
+   else out+='<p>Friends list unavailable: '+esc(friendError)+'. '+(d.friendsCount!==null&&d.friendsCount!==undefined?`Available friend count: ${esc(d.friendsCount)}.`:"")+'</p>';
+ }
  out+='<h3>Badges ('+(d.badges||[]).length+' shown, up to 25)</h3>';
  if(d.availability?.badges) out+='<ul>'+((d.badges||[]).map(b=>`<li>${esc(b.name)}${b.description?" — "+esc(b.description):""}</li>`).join("")||"<li>Roblox returned no badges for this account.</li>")+'</ul>';
- else out+='<p>Roblox badge data could not be retrieved. '+esc(d.apiErrors?.badges||"The Roblox API did not return data.")+'</p>';
+ else {
+   const badgeError=d.apiErrors?.badges||"The Roblox API did not return data.";
+   out+='<p>Badge list unavailable: '+esc(badgeError)+'. '+(d.apiStatus?.badges===403?"Roblox restricted access to this badge request (HTTP 403); this does not mean the account has no badges.":"The badge endpoint did not return usable data.")+'</p>';
+ }
  $("bgcResults").innerHTML=out;
  const missing=Object.entries(d.availability||{}).filter(([,v])=>!v).map(([k])=>k);
  $("bgcStatus").textContent=missing.length?"Check complete. Some Roblox public information was unavailable: "+missing.join(", ")+".":"Background check complete.";
