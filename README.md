@@ -23,3 +23,45 @@ After an administrator verifies, the website wording becomes directly editable: 
 The server runs a background refresh at startup if no successful refresh occurred in the previous 24 hours, then repeats every 24 hours. The last successful refresh time is saved in `roster-sync-state.json`. It reads the JAGC group member list (group ID `34475042`) and looks up each member's role in the U.S. Army group (group ID `6051042`). It fills Member=Yes, Roblox username, Discord=N/A for new entries, Current Rank=JAGC group role, Grade=Army group role, Status=Active, and Appointment Date=the date first added. Existing Discord, Branch, Notes, and appointment dates are preserved. Members missing from a successful full JAGC member-list response are marked Former rather than deleted.
 
 Verified admins can also use **Sync roster now** in Personnel Roster. The automatic scheduler runs inside the web service, so it requires the Render service to remain running. For reliable data retention across deploys/restarts, configure a Render persistent disk and set `DATA_FILE` to a path on that disk. Roblox may return HTTP 403 when a group's member-list visibility is restricted; in that case the sync fails safely and does not replace the current roster. See Roblox's announcement about member-list visibility changes: https://devforum.roblox.com/t/updated-upcoming-changes-to-groups-api/4109666
+
+
+## Discord Background Check (BGC) and blacklist bot
+
+The Discord bot is included in `discord-bot.js` and starts alongside the website when `DISCORD_BOT_TOKEN` is configured. If no token is set, the website continues to run normally.
+
+### Render environment variables
+
+Add these in Render > Environment:
+
+- `DISCORD_BOT_TOKEN` — private bot token from the Discord Developer Portal. Never put this in GitHub or share it.
+- `DISCORD_GUILD_ID` — `1425183361864958018`
+- `JAGC_BLACKLIST_CHANNEL_ID` — `1425604176762638407`
+- `JAGC_DISCORD_ADMIN_IDS` — comma-separated Discord user IDs allowed to add, remove, search, and list blacklist entries. Example format: `111111111111111111,222222222222222222` (replace with the actual administrator IDs).
+- Optional `BLACKLIST_FILE` — persistent path for `blacklist.json`, such as `/var/data/blacklist.json` when using a Render persistent disk.
+
+### Discord permissions and setup
+
+Invite the bot to the server with the `bot` and `applications.commands` scopes. Give it View Channel, Read Message History, Send Messages, and Embed Links access in the blacklist channel. Enable the **Message Content Intent** in the Discord Developer Portal (Bot settings), because the bot reads structured blacklist records from channel messages.
+
+The bot registers `/bgc profile` and `/blacklist` slash commands in the configured server. `/bgc profile` is available to server members. `/blacklist add`, `/blacklist remove`, `/blacklist search`, and `/blacklist list` are restricted in code to Discord IDs listed in `JAGC_DISCORD_ADMIN_IDS`. Discord's own channel permissions are not used as the only admin check.
+
+### Blacklist channel record format
+
+To import a channel post, the message must be authored by a Discord ID in `JAGC_DISCORD_ADMIN_IDS` and include:
+
+```text
+Roblox ID: 123456789
+Username: ExampleName
+Reason: Example documented reason
+Division: Army Blacklist
+```
+
+The bot checks up to the latest 1,000 channel messages and refreshes the records every five minutes, and before each background check. Unrecognized messages are ignored. The bot records the original Discord message link when it imports a record. `/blacklist add` also writes a structured record into the source channel. `/blacklist remove` stores a removal override so old source messages are not re-imported automatically.
+
+### What the background check returns
+
+The report looks up the Roblox account, public group memberships and rank names/numbers, up to 20 friends, and up to 15 recent badges. Roblox may limit or change public API access; unavailable sections are labelled `Unavailable`. A blacklist match is based only on the synced JAGC records and Roblox user ID. This feature does not discover alternate accounts or establish that a person committed misconduct.
+
+### Important deployment notes
+
+Install dependencies with `npm install` and deploy the updated project. The bot must be online in the same running Node service. Configure a persistent disk and `BLACKLIST_FILE`/`DATA_FILE` paths if records must survive service replacement or restart. The Discord bot token and administrator Discord IDs must be configured by the server owner; they are intentionally not hardcoded into the ZIP.

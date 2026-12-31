@@ -117,3 +117,7 @@ app.get("/api/health",(_,r)=>r.json({ok:true}));app.get("*",(_,r)=>r.sendFile(pa
   };
   scheduleNext();
 });
+
+// Optional Discord BGC/blacklist bot. The website remains available if no bot token is configured.
+try { require("./discord-bot").startBot().catch(e => console.error("Discord bot startup failed:", e.message)); }
+catch (e) { console.error("Discord bot could not be started:", e.message); }
