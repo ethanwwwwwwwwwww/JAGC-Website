@@ -54,10 +54,3 @@ Roblox friends and badges are capped at 25 entries per check. Any unavailable pu
 
 ### Roblox friends and badges troubleshooting update
 The BGC now requests the public friends endpoint without unsupported query parameters, requests up to 100 badges and displays up to 25, and reports the actual Roblox HTTP error when either endpoint fails. An empty successful response is distinguished from an API failure. Roblox privacy settings, moderation restrictions, or temporary API failures can still limit what is returned.
-
-
-## BGC public-data handling and legal case workflow
-
-The BGC now distinguishes a Roblox HTTP 403 access restriction from an empty friends/badges result. If the friends-list request is restricted, it makes a separate request to Roblox's public friends-count endpoint where available. A count is never presented as a list of names. If Roblox still denies access, the report says the information is restricted/unavailable; it does not claim the account has zero friends or badges. This implementation does not attempt to bypass Roblox access controls.
-
-The Case Registry is intended to support JAGC legal workflow: intake, assignment, evidence/references, review, recommendation, and final disposition. Keep case decisions documented and separate from website administrator access.
