@@ -67,15 +67,15 @@ function importBackup(e){if(!isAdmin())return;const f=e.target.files[0];if(!f)re
 function renderBlacklist(){
  const target=$("blacklistTable");if(!target||!db)return;
  const rows=db.blacklist||[];
- let out='<div class="tablewrap"><table><thead><tr><th>Roblox ID</th><th>Username</th><th>Reason</th><th>Division / List</th><th>Added by</th><th>Date</th>'+(isAdmin()?'<th>Actions</th>':'')+'</tr></thead><tbody>';
- if(!rows.length)out+='<tr><td colspan="7">No blacklist records currently stored.</td></tr>';
- rows.forEach(x=>{out+=`<tr><td>${esc(x.userId)}</td><td>${esc(x.username||"N/A")}</td><td>${esc(x.reason)}</td><td>${esc(x.division||"N/A")}</td><td>${esc(x.addedBy||"N/A")}</td><td>${esc(x.addedAt?new Date(x.addedAt).toLocaleDateString():"N/A")}</td>`+(isAdmin()?`<td><button class="danger" data-remove-blacklist="${esc(x.userId)}">Remove</button></td>`:"")+"</tr>"});
+ let out='<div class="tablewrap"><table><thead><tr><th>Username</th><th>Roblox ID</th><th>Discord ID</th><th>Reason</th><th>Length</th><th>Type</th><th>Approved by</th><th>Added by</th><th>Date</th>'+(isAdmin()?'<th>Actions</th>':'')+'</tr></thead><tbody>';
+ if(!rows.length)out+='<tr><td colspan="'+(isAdmin()?10:9)+'">No blacklist records currently stored.</td></tr>';
+ rows.forEach(x=>{out+=`<tr><td>${esc(x.username||"N/A")}</td><td>${esc(x.userId||"N/A")}</td><td>${esc(x.discordId||"N/A")}</td><td>${esc(x.reason||"N/A")}</td><td>${esc(x.length||"N/A")}</td><td>${esc(x.type||"N/A")}</td><td>${esc(x.approvedBy||"N/A")}</td><td>${esc(x.addedBy||"N/A")}</td><td>${esc(x.addedAt?new Date(x.addedAt).toLocaleDateString():"N/A")}</td>`+(isAdmin()?`<td><button class="danger" data-remove-blacklist="${esc(x.userId)}">Remove</button></td>`:"")+"</tr>"});
  target.innerHTML=out+"</tbody></table></div>";
 }
 function renderBgcResult(d){
  const u=d.user,match=d.blacklist||[];
  let out=`<div class="notice"><b>${esc(u.displayName)} (@${esc(u.name)})</b><br>Roblox ID: ${esc(u.id)}<br>Account created: ${u.created?new Date(u.created).toLocaleDateString():"Unavailable"}<br>Account moderation status: ${u.isBanned?"Banned":"Not marked banned by Roblox"}</div>`;
- if(match.length){out+='<div class="notice" style="border-left-color:#a83232"><b>BLACKLIST MATCH FOUND</b>';match.forEach(x=>out+=`<p><b>Reason:</b> ${esc(x.reason)}<br><b>Division:</b> ${esc(x.division||"N/A")}<br><b>Added by:</b> ${esc(x.addedBy||"N/A")}<br><b>Date:</b> ${esc(x.addedAt?new Date(x.addedAt).toLocaleString():"N/A")}</p>`);out+='</div>'}else out+='<div class="notice"><b>No matching JAGC blacklist record found.</b></div>';
+ if(match.length){out+='<div class="notice" style="border-left-color:#a83232"><b>BLACKLIST MATCH FOUND</b>';match.forEach(x=>out+=`<p><b>Username:</b> ${esc(x.username||u.name)}<br><b>Roblox ID:</b> ${esc(x.userId||u.id)}<br><b>Discord ID:</b> ${esc(x.discordId||"N/A")}<br><b>Reason:</b> ${esc(x.reason||"N/A")}<br><b>Length:</b> ${esc(x.length||"N/A")}<br><b>Type:</b> ${esc(x.type||"N/A")}<br><b>Approved by:</b> ${esc(x.approvedBy||"N/A")}<br><b>Added by:</b> ${esc(x.addedBy||"N/A")}<br><b>Date:</b> ${esc(x.addedAt?new Date(x.addedAt).toLocaleString():"N/A")}</p>`);out+='</div>'}else out+='<div class="notice"><b>No matching JAGC blacklist record found.</b></div>';
  out+='<h3>Roblox Groups and Ranks</h3><div class="tablewrap"><table><thead><tr><th>Group</th><th>Group ID</th><th>Rank</th><th>Rank Number</th></tr></thead><tbody>';
  out+=(d.groups||[]).map(g=>`<tr><td>${esc(g.groupName)}</td><td>${esc(g.groupId)}</td><td>${esc(g.rankName)}</td><td>${esc(g.rank??"N/A")}</td></tr>`).join("")||'<tr><td colspan="4">No public group memberships found.</td></tr>';
  out+='</tbody></table></div><h3>Friends (up to 25)</h3><p>'+((d.friends||[]).map(f=>esc(f.displayName)+" (@"+esc(f.name)+")").join(", ")||"Unavailable or no public friends returned.")+'</p><h3>Badges (up to 25)</h3><ul>'+((d.badges||[]).map(b=>`<li>${esc(b.name)}${b.description?" — "+esc(b.description):""}</li>`).join("")||"<li>Unavailable or no badges returned.</li>")+'</ul>';
@@ -89,8 +89,8 @@ async function runBgc(){
 }
 async function addBlacklist(){
  if(!isAdmin())return;
- const payload={userId:$("blacklistUserId").value.trim(),username:$("blacklistUsername").value.trim(),reason:$("blacklistReason").value.trim(),division:$("blacklistDivision").value.trim()};
- try{const r=await fetch("/api/blacklist",{method:"POST",headers:{"Content-Type":"application/json","x-jagc-session":adminSession},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw Error(d.message);db.blacklist=d.blacklist;renderBlacklist();$("blacklistUserId").value=$("blacklistUsername").value=$("blacklistReason").value=$("blacklistDivision").value="";$("blacklistSyncStatus").textContent="Blacklist record added."; }catch(e){$("blacklistSyncStatus").textContent=e.message}
+ const payload={userId:$("blacklistUserId").value.trim(),username:$("blacklistUsername").value.trim(),discordId:$("blacklistDiscordId").value.trim(),reason:$("blacklistReason").value.trim(),length:$("blacklistLength").value.trim(),type:$("blacklistType").value,approvedBy:$("blacklistApprovedBy").value.trim(),division:$("blacklistDivision").value.trim()};
+ try{const r=await fetch("/api/blacklist",{method:"POST",headers:{"Content-Type":"application/json","x-jagc-session":adminSession},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw Error(d.message);db.blacklist=d.blacklist;renderBlacklist();["blacklistUserId","blacklistUsername","blacklistDiscordId","blacklistReason","blacklistLength","blacklistApprovedBy","blacklistDivision"].forEach(id=>$(id).value="");$("blacklistType").value="Appealable";$("blacklistSyncStatus").textContent="Blacklist record added."; }catch(e){$("blacklistSyncStatus").textContent=e.message}
 }
 async function removeBlacklist(userId){
  if(!isAdmin())return;

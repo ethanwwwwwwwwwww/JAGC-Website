@@ -148,11 +148,12 @@ function requireAdmin(req,res,next){
  verify(s.username).then(v=>{if(!v.ok||!v.isAdmin)return res.status(403).json({ok:false,message:"Administrator access is no longer valid."});req.jagcAdmin=s.username;next()}).catch(()=>res.status(502).json({ok:false,message:"Could not verify administrator with Roblox."}));
 }
 app.post("/api/blacklist",requireAdmin,(req,res)=>{
- const userId=String(req.body?.userId||"").trim(),username=String(req.body?.username||"").trim(),reason=String(req.body?.reason||"").trim(),division=String(req.body?.division||"JAGC").trim();
- if(!/^\d{3,}$/.test(userId)||!reason)return res.status(400).json({ok:false,message:"A numeric Roblox user ID and reason are required."});
+ const userId=String(req.body?.userId||"").trim(),username=String(req.body?.username||"").trim(),discordId=String(req.body?.discordId||"").trim(),reason=String(req.body?.reason||"").trim(),length=String(req.body?.length||"").trim(),type=String(req.body?.type||"Appealable").trim(),approvedBy=String(req.body?.approvedBy||"").trim(),division=String(req.body?.division||"JAGC").trim();
+ if(!/^\\d{3,}$/.test(userId)||!reason)return res.status(400).json({ok:false,message:"A numeric Roblox user ID and reason are required."});
+ if(!["Appealable","Unappealable"].includes(type))return res.status(400).json({ok:false,message:"Type must be Appealable or Unappealable."});
  const d=load();d.blacklist=d.blacklist||[];
  if(d.blacklist.some(x=>String(x.userId)===userId))return res.status(409).json({ok:false,message:"That Roblox ID is already listed."});
- d.blacklist.push({userId,username,reason,division,addedBy:req.jagcAdmin,addedAt:new Date().toISOString(),source:"JAGC website"});
+ d.blacklist.push({userId,username,discordId,reason,length,type,approvedBy,division,addedBy:req.jagcAdmin,addedAt:new Date().toISOString(),source:"JAGC website"});
  save(d);res.json({ok:true,blacklist:d.blacklist});
 });
 app.delete("/api/blacklist/:userId",requireAdmin,(req,res)=>{
@@ -175,11 +176,12 @@ app.post("/api/blacklist/sync-discord",requireAdmin,async(req,res)=>{
   for(const m of messages){
    if(!admins.includes(String(m.author?.id)))continue;
    const text=[m.content,...(m.embeds||[]).flatMap(e=>[e.title,e.description,...(e.fields||[]).flatMap(f=>[f.name,f.value])])].filter(Boolean).join("\n");
-   const id=text.match(/(?:roblox\s*)?(?:user\s*)?id\s*[:#]\s*(\d{3,})/i);
-   const reason=text.match(/reason\s*[:#]\s*([^\n]+)/i);
-   const username=text.match(/username\s*[:#]\s*([A-Za-z0-9_]{3,20})/i);
-   const division=text.match(/(?:division|list)\s*[:#]\s*([^\n]+)/i);
-   if(id&&reason)records.push({userId:id[1],username:username?.[1]||"",reason:reason[1].trim(),division:division?.[1]?.trim()||"Discord blacklist",addedBy:m.author.username||m.author.id,addedAt:m.timestamp,source:"Discord",sourceMessageId:m.id});
+   const field=(label)=>{const match=text.match(new RegExp("(?:^|\\\\n)\\\\s*"+label+"\\\\s*[:#]\\\\s*([^\\\\n]+)","i"));return match?.[1]?.trim()||""};
+   const userId=field("Roblox\\\\s*ID")||field("User\\\\s*ID")||field("ID");
+   const reason=field("Reason"),username=field("Username"),discordId=field("Discord\\\\s*ID"),length=field("Length"),rawType=field("Type"),approvedBy=field("Approved\\\\s*by"),postedAddedBy=field("Added\\\\s*by"),date=field("Date");
+   const type=/unappealable/i.test(rawType)?"Unappealable":"Appealable";
+   const division=field("Division")||field("List");
+   if(/^\\d{3,}$/.test(userId)&&reason)records.push({userId,username,discordId,reason,length,type,approvedBy,division:division||"Discord blacklist",addedBy:postedAddedBy||m.author.username||m.author.id,addedAt:date?new Date(date).toISOString():m.timestamp,source:"Discord",sourceMessageId:m.id});
   }
   const d=load();d.blacklist=records;save(d);res.json({ok:true,count:records.length,blacklist:records});
  }catch(e){res.status(502).json({ok:false,message:e.message||"Discord sync failed."})}
