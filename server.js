@@ -149,7 +149,7 @@ function requireAdmin(req,res,next){
 }
 app.post("/api/blacklist",requireAdmin,(req,res)=>{
  const userId=String(req.body?.userId||"").trim(),username=String(req.body?.username||"").trim(),discordId=String(req.body?.discordId||"").trim(),reason=String(req.body?.reason||"").trim(),length=String(req.body?.length||"").trim(),type=String(req.body?.type||"Appealable").trim(),approvedBy=String(req.body?.approvedBy||"").trim(),division=String(req.body?.division||"JAGC").trim();
- if(!/^\\d{3,}$/.test(userId)||!reason)return res.status(400).json({ok:false,message:"A numeric Roblox user ID and reason are required."});
+ if(!/^\d{3,}$/.test(userId)||!reason)return res.status(400).json({ok:false,message:"A numeric Roblox user ID and reason are required."});
  if(!["Appealable","Unappealable"].includes(type))return res.status(400).json({ok:false,message:"Type must be Appealable or Unappealable."});
  const d=load();d.blacklist=d.blacklist||[];
  if(d.blacklist.some(x=>String(x.userId)===userId))return res.status(409).json({ok:false,message:"That Roblox ID is already listed."});
