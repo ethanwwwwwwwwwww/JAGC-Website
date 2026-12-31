@@ -130,17 +130,23 @@ async function resolveRobloxUser(input){
   const u=await getJson(`https://users.roblox.com/v1/users/${found.id}`);
   return {id:String(u.id),name:u.name,displayName:u.displayName,created:u.created,description:u.description||"",isBanned:!!u.isBanned};
 }
-async function optionalJson(url){try{return await getJson(url)}catch(e){return null}}
+async function optionalJson(url){try{return {data:await getJson(url),error:null}}catch(e){return {data:null,error:String(e.message||e)}}}
 app.get("/api/bgc",async(req,res)=>{
   try{
     const user=await resolveRobloxUser(req.query.profile);
-    const [groups,friends,badges]=await Promise.all([
+    const [groupResult,friendResult,badgeResult]=await Promise.all([
       optionalJson(`https://groups.roblox.com/v2/users/${user.id}/groups/roles`),
-      optionalJson(`https://friends.roblox.com/v1/users/${user.id}/friends?limit=25&sortOrder=Asc`),
-      optionalJson(`https://badges.roblox.com/v1/users/${user.id}/badges?limit=25&sortOrder=Desc`)
+      optionalJson(`https://friends.roblox.com/v1/users/${user.id}/friends`),
+      optionalJson(`https://badges.roblox.com/v1/users/${user.id}/badges?limit=100&sortOrder=Desc`)
     ]);
+    const groups=groupResult.data, friends=friendResult.data, badges=badgeResult.data;
     const db=load(); const matches=(db.blacklist||[]).filter(x=>String(x.userId)===user.id);
-    res.json({ok:true,user,groups:(groups?.data||[]).map(x=>({groupName:x.group?.name||"Unknown group",groupId:x.group?.id,rankName:x.role?.name||"Unknown",rank:x.role?.rank??null})),friends:(friends?.data||[]).map(x=>({name:x.name,displayName:x.displayName,id:x.id})),badges:(badges?.data||[]).map(x=>({name:x.name,description:x.description,awarded:x.awardedDate})),availability:{groups:!!groups,friends:!!friends,badges:!!badges},blacklist:matches});
+    res.json({ok:true,user,
+      groups:(groups?.data||[]).map(x=>({groupName:x.group?.name||"Unknown group",groupId:x.group?.id,rankName:x.role?.name||"Unknown",rank:x.role?.rank??null})),
+      friends:(friends?.data||[]).slice(0,25).map(x=>({name:x.name,displayName:x.displayName,id:x.id})),
+      badges:(badges?.data||[]).slice(0,25).map(x=>({name:x.name,description:x.description,awarded:x.awardedDate})),
+      availability:{groups:!!groups,friends:!!friends,badges:!!badges},
+      apiErrors:{groups:groupResult.error,friends:friendResult.error,badges:badgeResult.error},blacklist:matches});
   }catch(e){res.status(400).json({ok:false,message:e.message||"Background check failed."})}
 });
 function requireAdmin(req,res,next){

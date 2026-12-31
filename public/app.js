@@ -78,7 +78,12 @@ function renderBgcResult(d){
  if(match.length){out+='<div class="notice" style="border-left-color:#a83232"><b>BLACKLIST MATCH FOUND</b>';match.forEach(x=>out+=`<p><b>Username:</b> ${esc(x.username||u.name)}<br><b>Roblox ID:</b> ${esc(x.userId||u.id)}<br><b>Discord ID:</b> ${esc(x.discordId||"N/A")}<br><b>Reason:</b> ${esc(x.reason||"N/A")}<br><b>Length:</b> ${esc(x.length||"N/A")}<br><b>Type:</b> ${esc(x.type||"N/A")}<br><b>Approved by:</b> ${esc(x.approvedBy||"N/A")}<br><b>Added by:</b> ${esc(x.addedBy||"N/A")}<br><b>Date:</b> ${esc(x.addedAt?new Date(x.addedAt).toLocaleString():"N/A")}</p>`);out+='</div>'}else out+='<div class="notice"><b>No matching JAGC blacklist record found.</b></div>';
  out+='<h3>Roblox Groups and Ranks</h3><div class="tablewrap"><table><thead><tr><th>Group</th><th>Group ID</th><th>Rank</th><th>Rank Number</th></tr></thead><tbody>';
  out+=(d.groups||[]).map(g=>`<tr><td>${esc(g.groupName)}</td><td>${esc(g.groupId)}</td><td>${esc(g.rankName)}</td><td>${esc(g.rank??"N/A")}</td></tr>`).join("")||'<tr><td colspan="4">No public group memberships found.</td></tr>';
- out+='</tbody></table></div><h3>Friends (up to 25)</h3><p>'+((d.friends||[]).map(f=>esc(f.displayName)+" (@"+esc(f.name)+")").join(", ")||"Unavailable or no public friends returned.")+'</p><h3>Badges (up to 25)</h3><ul>'+((d.badges||[]).map(b=>`<li>${esc(b.name)}${b.description?" — "+esc(b.description):""}</li>`).join("")||"<li>Unavailable or no badges returned.</li>")+'</ul>';
+ out+='</tbody></table></div><h3>Friends ('+(d.friends||[]).length+' shown, up to 25)</h3>';
+ if(d.availability?.friends) out+='<p>'+((d.friends||[]).map(f=>esc(f.displayName)+" (@"+esc(f.name)+")").join(", ")||"Roblox returned an empty public friends list.")+'</p>';
+ else out+='<p>Roblox friends data could not be retrieved. '+esc(d.apiErrors?.friends||"The Roblox API did not return data.")+'</p>';
+ out+='<h3>Badges ('+(d.badges||[]).length+' shown, up to 25)</h3>';
+ if(d.availability?.badges) out+='<ul>'+((d.badges||[]).map(b=>`<li>${esc(b.name)}${b.description?" — "+esc(b.description):""}</li>`).join("")||"<li>Roblox returned no badges for this account.</li>")+'</ul>';
+ else out+='<p>Roblox badge data could not be retrieved. '+esc(d.apiErrors?.badges||"The Roblox API did not return data.")+'</p>';
  $("bgcResults").innerHTML=out;
  const missing=Object.entries(d.availability||{}).filter(([,v])=>!v).map(([k])=>k);
  $("bgcStatus").textContent=missing.length?"Check complete. Some Roblox public information was unavailable: "+missing.join(", ")+".":"Background check complete.";

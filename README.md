@@ -50,3 +50,7 @@ Division: Army Blacklist
 The sync button imports recognized structured records and replaces the local synced blacklist set. Keep the channel limited to current authoritative records. The system does not independently verify allegations; administrators should review records before posting them.
 
 Roblox friends and badges are capped at 25 entries per check. Any unavailable public Roblox endpoint is labelled unavailable in the report.
+
+
+### Roblox friends and badges troubleshooting update
+The BGC now requests the public friends endpoint without unsupported query parameters, requests up to 100 badges and displays up to 25, and reports the actual Roblox HTTP error when either endpoint fails. An empty successful response is distinguished from an API failure. Roblox privacy settings, moderation restrictions, or temporary API failures can still limit what is returned.
